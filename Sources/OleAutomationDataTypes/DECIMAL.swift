@@ -6,6 +6,7 @@
 //
 
 import DataStream
+import Foundation
 import WindowsDataTypes
 
 /// [MS-OAUT] 2.2.26 DECIMAL
@@ -43,6 +44,9 @@ public struct DECIMAL {
         /// 0 The decimal contains a positive value.
         /// 0x80 The decimal contains a negative value.
         self.sign = try dataStream.read()
+        guard self.sign == 0 || self.sign == 0x80 else {
+            throw WindowsDataTypesError.corrupted
+        }
         
         /// Hi32: MUST be the high 32 bits of the 96-bit integer that is scaled and signed to represent the final DECIMAL value.
         self.hi32 = try dataStream.read(endianess: .littleEndian)
@@ -52,6 +56,8 @@ public struct DECIMAL {
     }
     
     public var doubleValue: Double {
-        fatalError("NYI")
+        let unscaled = Double(hi32) * 18_446_744_073_709_551_616 + Double(lo64)
+        let value = unscaled / pow(10, Double(scale))
+        return sign == 0x80 ? -value : value
     }
 }
