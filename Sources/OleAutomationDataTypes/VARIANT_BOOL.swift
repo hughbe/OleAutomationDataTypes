@@ -6,6 +6,7 @@
 //
 
 import DataStream
+import WindowsDataTypes
 
 /// [MS-OAUT] 2.2.27 VARIANT_BOOL
 /// The VARIANT_BOOL type specifies Boolean values.
@@ -19,6 +20,9 @@ public struct VARIANT_BOOL {
 
     public init(dataStream: inout DataStream) throws {
         self.rawValue = try dataStream.read(endianess: .littleEndian)
+        guard self.rawValue == Int16(bitPattern: VARIANT_TRUE) || self.rawValue == Int16(bitPattern: VARIANT_FALSE) else {
+            throw WindowsDataTypesError.corrupted
+        }
     }
     
     public var boolValue: Bool {

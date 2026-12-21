@@ -7,6 +7,7 @@
 
 import DataStream
 import Foundation
+import WindowsDataTypes
 
 /// [MS-OAUT] 2.2.25 DATE
 /// DATE is a type that specifies date and time information. It is represented as an 8-byte floating-point number.
@@ -20,17 +21,16 @@ public struct DATE {
 
     public init(dataStream: inout DataStream) throws {
         self.rawValue = try dataStream.readDouble(endianess: .littleEndian)
+        guard self.rawValue.isFinite && self.rawValue >= -657435 && self.rawValue < 2958466 else {
+            throw WindowsDataTypesError.corrupted
+        }
     }
     
     public var dateValue: Date {
         let timeZone = TimeZone(identifier: "GMT")!
 
-        let adjustmentDays = floor(rawValue)
-        let fraction = rawValue - adjustmentDays
-        var adjustmentComponents = DateComponents()
-        adjustmentComponents.day = Int(adjustmentDays)
-        adjustmentComponents.second = Int(ceil(fraction * 86400))
-        adjustmentComponents.timeZone = timeZone
+        let adjustmentDays = rawValue < 0 ? ceil(rawValue) : floor(rawValue)
+        let fraction = abs(rawValue - adjustmentDays)
         
         var components = DateComponents()
         components.year = 1899
@@ -41,6 +41,6 @@ public struct DATE {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let baseDate = calendar.date(from: components)!
-        return calendar.date(byAdding: adjustmentComponents, to: baseDate)!
+        return baseDate.addingTimeInterval(adjustmentDays * 86400 + fraction * 86400)
     }
 }

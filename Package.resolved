@@ -6,8 +6,8 @@
         "repositoryURL": "https://github.com/hughbe/DataStream",
         "state": {
           "branch": null,
-          "revision": "e584f8516ac4ad38e6a062501c470fb44f2c9efd",
-          "version": "2.0.1"
+          "revision": "df1f321d1ebdae0af466111787f4d5d664120322",
+          "version": "2.1.5"
         }
       },
       {
@@ -15,8 +15,8 @@
         "repositoryURL": "https://github.com/hughbe/SwiftBitField",
         "state": {
           "branch": null,
-          "revision": "993f2e4ec4d4edfc598abd3e87cc813e937cffc1",
-          "version": "1.0.0"
+          "revision": "720902c12584401b9b66504f03529ea9dcd9d019",
+          "version": "1.0.2"
         }
       },
       {
@@ -24,8 +24,8 @@
         "repositoryURL": "https://github.com/hughbe/WindowsDataTypes",
         "state": {
           "branch": null,
-          "revision": "96bfa7b39b7e5a95121693908e5dbfb44bc55372",
-          "version": "1.0.9"
+          "revision": "aa227c0ccf1c64bd3e0347f9bc3844abdbf0f1a0",
+          "version": "1.2.3"
         }
       }
     ]
