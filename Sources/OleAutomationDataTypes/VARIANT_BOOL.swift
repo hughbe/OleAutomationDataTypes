@@ -6,7 +6,6 @@
 //
 
 import DataStream
-import WindowsDataTypes
 
 /// [MS-OAUT] 2.2.27 VARIANT_BOOL
 /// The VARIANT_BOOL type specifies Boolean values.
@@ -15,18 +14,29 @@ import WindowsDataTypes
 /// The values MUST be defined as:
 /// VARIANT_TRUE 0xFFFF MUST indicate a Boolean value of TRUE.
 /// VARIANT_FALSE 0x0000 MUST indicate a Boolean value of FALSE.
-public struct VARIANT_BOOL {
+/// Other values are kept as they are and count as TRUE, because some programs write 1 instead of VARIANT_TRUE.
+public struct VARIANT_BOOL: Hashable, Sendable {
     public let rawValue: Int16
+
+    public init(rawValue: Int16) {
+        self.rawValue = rawValue
+    }
+
+    public init(_ value: Bool) {
+        self.rawValue = Int16(bitPattern: value ? VARIANT_TRUE : VARIANT_FALSE)
+    }
 
     public init(dataStream: inout DataStream) throws {
         self.rawValue = try dataStream.read(endianess: .littleEndian)
-        guard self.rawValue == Int16(bitPattern: VARIANT_TRUE) || self.rawValue == Int16(bitPattern: VARIANT_FALSE) else {
-            throw WindowsDataTypesError.corrupted
-        }
     }
-    
+
     public var boolValue: Bool {
         return rawValue != VARIANT_FALSE
+    }
+
+    /// Writes the value as a little-endian 16-bit integer.
+    public func write(to dataStream: inout OutputDataStream) {
+        dataStream.write(rawValue, endianess: .littleEndian)
     }
 }
 

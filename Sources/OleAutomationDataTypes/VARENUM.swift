@@ -1,5 +1,5 @@
 //
-//  File.swift
+//  VARENUM.swift
 //  
 //
 //  Created by Hugh Bellamy on 29/11/2020.
@@ -52,7 +52,9 @@
 ///  VT_ARRAY = 0x2000,
 ///  VT_BYREF = 0x4000
 /// } VARENUM;
-public enum VARENUM: UInt16 {
+///
+/// A `VARENUM` is one constant. Use ``VARTYPE`` for a vt field, which can combine a type with VT_ARRAY and VT_BYREF.
+public enum VARENUM: UInt16, Sendable {
     /// VT_EMPTY:
     /// Context Description
     /// V The type of the contained field is undefined. When this flag is specified, the VARIANT MUST NOT contain a data field. The VARIANT

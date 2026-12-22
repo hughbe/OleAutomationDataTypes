@@ -25,7 +25,7 @@
 ///  VARFLAG_FREPLACEABLE = 0x800,
 ///  VARFLAG_FIMMEDIATEBIND = 0x1000
 /// } VARFLAGS;
-public struct VARFLAGS: OptionSet {
+public struct VARFLAGS: OptionSet, Hashable, Sendable {
     public let rawValue: UInt32
     
     public init(rawValue: UInt32) {
