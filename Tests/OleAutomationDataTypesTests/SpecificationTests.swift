@@ -29,15 +29,19 @@ final class SpecificationTests: XCTestCase {
         assertCorrupted(try DECIMAL(dataStream: &sign))
     }
 
-    func testVariantBoolAcceptsOnlySpecifiedValues() throws {
+    func testVariantBool() throws {
         var trueStream = DataStream(le(UInt16(0xFFFF)))
         XCTAssertTrue(try VARIANT_BOOL(dataStream: &trueStream).boolValue)
 
         var falseStream = DataStream(le(UInt16(0)))
         XCTAssertFalse(try VARIANT_BOOL(dataStream: &falseStream).boolValue)
 
-        var invalid = DataStream(le(UInt16(1)))
-        assertCorrupted(try VARIANT_BOOL(dataStream: &invalid))
+        // Some programs write 1 for true.
+        var one = DataStream(le(UInt16(1)))
+        XCTAssertTrue(try VARIANT_BOOL(dataStream: &one).boolValue)
+
+        XCTAssertEqual(-1, VARIANT_BOOL(true).rawValue)
+        XCTAssertEqual(0, VARIANT_BOOL(false).rawValue)
     }
 
     func testCurrencyConversion() throws {
@@ -66,10 +70,65 @@ final class SpecificationTests: XCTestCase {
     }
 
     func testDateRejectsNonFiniteAndOutOfRangeValues() throws {
-        for rawValue in [Double.nan, Double.infinity, -657436, 2958466] {
+        for rawValue in [Double.nan, Double.infinity, -657436, -657435, 2958466] {
             var stream = DataStream(leDouble(rawValue))
             assertCorrupted(try DATE(dataStream: &stream))
         }
+    }
+
+    func testDateLimits() throws {
+        // Midnight and noon on January 1, 100. Foundation's calendar can't check these: it uses Julian dates before 1582.
+        XCTAssertEqual(-59_011_459_200, try XCTUnwrap(DATE(rawValue: -657434)).dateValue.timeIntervalSince1970)
+        XCTAssertEqual(-59_011_416_000, try XCTUnwrap(DATE(rawValue: -657434.5)).dateValue.timeIntervalSince1970)
+        XCTAssertEqual([9999, 12, 31, 12], dateComponents(try XCTUnwrap(DATE(rawValue: 2958465.5)).dateValue))
+        XCTAssertNil(DATE(Date.distantPast))
+    }
+
+    func testDateFromDate() throws {
+        for rawValue in [0, 0.25, 5.25, -1, -1.25, -1.75, 45000.5, -657434.5] {
+            XCTAssertEqual(rawValue, DATE(try XCTUnwrap(DATE(rawValue: rawValue)).dateValue)?.rawValue)
+        }
+    }
+
+    func testDecimalIsTheNearestDouble() throws {
+        // The digits of each value as text, which Double parses with a single rounding.
+        let values: [(UInt8, UInt32, UInt64, String)] = [
+            (28, 0, 1, "1e-28"),
+            (28, 0, 7922816251426433759, "7922816251426433759e-28"),
+            (0, 0xFFFF_FFFF, .max, "79228162514264337593543950335"),
+            (28, 0xFFFF_FFFF, .max, "79228162514264337593543950335e-28"),
+            (1, 1, 0, "18446744073709551616e-1"),
+            (3, 0, 10_000_000_000_000_000_001, "10000000000000000001e-3"),
+            (22, 0, 1 << 53, "9007199254740992e-22"),
+        ]
+        for (scale, hi32, lo64, text) in values {
+            let expected = try XCTUnwrap(Double(text))
+            XCTAssertEqual(expected, DECIMAL(scale: scale, hi32: hi32, lo64: lo64)?.doubleValue, text)
+            XCTAssertEqual(-expected, DECIMAL(isNegative: true, scale: scale, hi32: hi32, lo64: lo64)?.doubleValue, text)
+        }
+        XCTAssertNil(DECIMAL(scale: 29, lo64: 1))
+    }
+
+    func testVartypeCombinesTypeAndFlags() {
+        let array = VARTYPE(rawValue: 0x2002)
+        XCTAssertEqual(.i2, array.type)
+        XCTAssertTrue(array.isArray)
+        XCTAssertFalse(array.isByRef)
+        XCTAssertEqual(0x600C, VARTYPE(.variant, isArray: true, isByRef: true).rawValue)
+        XCTAssertNil(VARTYPE(rawValue: 0x000F).type)
+    }
+
+    func testWritingGivesTheBytesRead() throws {
+        var output = OutputDataStream()
+        let bytes = leDouble(-1.25) + le(Int64(-52500)) + decimalBytes(scale: 2, sign: 0x80, hi32: 3, lo64: 525) + le(UInt16(0xFFFF)) + le(UInt16(0x2002))
+        var stream = DataStream(bytes)
+        try DATE(dataStream: &stream).write(to: &output)
+        try CURRENCY(dataStream: &stream).write(to: &output)
+        try DECIMAL(dataStream: &stream).write(to: &output)
+        try VARIANT_BOOL(dataStream: &stream).write(to: &output)
+        try VARTYPE(dataStream: &stream).write(to: &output)
+        XCTAssertEqual(0, stream.remainingCount)
+        XCTAssertEqual(bytes, [UInt8](output.data))
     }
 
     func testVariantAndFeatureConstantsMatchSpecification() throws {

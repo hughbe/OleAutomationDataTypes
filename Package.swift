@@ -1,29 +1,20 @@
-// swift-tools-version:5.3
-// The swift-tools-version declares the minimum version of Swift required to build this package.
+// swift-tools-version:5.9
+// Swift 5.9 and 5.10 build with this manifest. Swift 6 and later use Package@swift-6.0.swift, which is the same but
+// builds in the Swift 6 language mode: keep the two in step.
 
 import PackageDescription
 
 let package = Package(
     name: "OleAutomationDataTypes",
     products: [
-        // Products define the executables and libraries a package produces, and make them visible to other packages.
-        .library(
-            name: "OleAutomationDataTypes",
-            targets: ["OleAutomationDataTypes"]),
+        .library(name: "OleAutomationDataTypes", targets: ["OleAutomationDataTypes"]),
     ],
     dependencies: [
-        // Dependencies declare other packages that this package depends on.
         .package(url: "https://github.com/hughbe/DataStream", from: "2.1.5"),
-        .package(url: "https://github.com/hughbe/WindowsDataTypes", from: "1.2.3")
+        .package(url: "https://github.com/hughbe/WindowsDataTypes", from: "1.2.3"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package. A target can define a module or a test suite.
-        // Targets can depend on other targets in this package, and on products in packages this package depends on.
-        .target(
-            name: "OleAutomationDataTypes",
-            dependencies: ["DataStream", "WindowsDataTypes"]),
-        .testTarget(
-            name: "OleAutomationDataTypesTests",
-            dependencies: ["OleAutomationDataTypes"]),
+        .target(name: "OleAutomationDataTypes", dependencies: ["DataStream", "WindowsDataTypes"]),
+        .testTarget(name: "OleAutomationDataTypesTests", dependencies: ["OleAutomationDataTypes"]),
     ]
 )

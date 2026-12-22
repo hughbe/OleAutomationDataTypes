@@ -1,5 +1,5 @@
 //
-//  File.swift
+//  LIBFLAGS.swift
 //  
 //
 //  Created by Hugh Bellamy on 25/11/2020.
@@ -16,7 +16,7 @@
 ///  LIBFLAG_FHIDDEN = 0x04,
 ///  LIBFLAG_FHASDISKIMAGE = 0x08
 /// } LIBFLAGS;
-public struct LIBFLAGS: OptionSet {
+public struct LIBFLAGS: OptionSet, Hashable, Sendable {
     public let rawValue: UInt32
     
     public init(rawValue: UInt32) {

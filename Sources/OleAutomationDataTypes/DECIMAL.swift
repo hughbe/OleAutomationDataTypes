@@ -6,7 +6,6 @@
 //
 
 import DataStream
-import Foundation
 import WindowsDataTypes
 
 /// [MS-OAUT] 2.2.26 DECIMAL
@@ -19,7 +18,7 @@ import WindowsDataTypes
 ///  ULONG Hi32;
 ///  ULONGLONG Lo64;
 /// } DECIMAL;
-public struct DECIMAL {
+public struct DECIMAL: Hashable, Sendable {
     public let wReserved: WORD
     public let scale: BYTE
     public let sign: BYTE
@@ -55,9 +54,45 @@ public struct DECIMAL {
         self.lo64 = try dataStream.read(endianess: .littleEndian)
     }
     
+    /// Returns nil if `scale` is more than 28. The value is the 96-bit integer `hi32 * 2^64 + lo64` divided by 10 to the power of `scale`.
+    public init?(isNegative: Bool = false, scale: BYTE, hi32: ULONG = 0, lo64: ULONGLONG) {
+        guard scale <= 28 else {
+            return nil
+        }
+        self.wReserved = 0
+        self.scale = scale
+        self.sign = isNegative ? 0x80 : 0
+        self.hi32 = hi32
+        self.lo64 = lo64
+    }
+
+    /// The nearest `Double` to the value.
     public var doubleValue: Double {
-        let unscaled = Double(hi32) * 18_446_744_073_709_551_616 + Double(lo64)
-        let value = unscaled / pow(10, Double(scale))
+        let value: Double
+        if hi32 == 0 && lo64 <= 1 << 53 && scale <= 22 {
+            // Both numbers are exact as Doubles, so the division is the only rounding.
+            value = Double(lo64) / DECIMAL.powersOf10[Int(scale)]
+        } else {
+            // Converting the integer and dividing would each round. Parsing the number as text rounds once.
+            let (high, low) = (10_000_000_000_000_000_000 as UInt64).dividingFullWidth((UInt64(hi32), lo64))
+            let lowDigits = String(low)
+            let digits = high == 0 ? lowDigits : "\(high)" + String(repeating: "0", count: 19 - lowDigits.count) + lowDigits
+            value = Double("\(digits)e-\(scale)")!
+        }
         return sign == 0x80 ? -value : value
     }
+
+    /// Writes the 16 bytes of the structure, little-endian.
+    public func write(to dataStream: inout OutputDataStream) {
+        dataStream.write(wReserved, endianess: .littleEndian)
+        dataStream.write(scale)
+        dataStream.write(sign)
+        dataStream.write(hi32, endianess: .littleEndian)
+        dataStream.write(lo64, endianess: .littleEndian)
+    }
+
+    /// The powers of 10 that a `Double` holds exactly.
+    private static let powersOf10: [Double] = [
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
+    ]
 }
